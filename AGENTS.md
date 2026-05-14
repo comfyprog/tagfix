@@ -14,7 +14,7 @@ make clean   # rm -rf bin/
 
 ```
 main.go              # Entry point, Bubble Tea program init
-model.go             # State: cwd, entries, cursor, offset, modal, error
+model.go             # State: cwd, entries, cursor, offset, modal, selected, error
 view.go              # lipgloss rendering: title bar, file list, status bar, modal dialog
 update.go            # MVU update: keyboard nav, dir loading, tag writing, error handling
 pkg/encoding/        # FixEncoding: UTF-8 mojibake → Latin-1 bytes → Windows-1251 decode
@@ -39,12 +39,12 @@ pkg/tags/            # MP3 tag read/write
 
 ## Key Behaviors
 
-- **Keyboard-only**: `↑↓/jk` navigate, `Enter` on dir to cd, `Enter` on MP3 to open fix modal, `Enter` in modal to save, `Esc` to cancel, `q/Ctrl+C` to quit
+- **Keyboard-only**: `↑↓/jk` navigate, `Space` toggle MP3 selection, `Enter` on dir to cd, `Enter` on MP3 (no selection) to open fix modal, `Enter` on MP3 (with selections) to open bulk fix modal, `Enter` in modal to save, `Esc` to cancel, `q/Ctrl+C` to quit
 - **Mouse ignored**: `tea.MouseMsg` returns no-op
 - **Directory listing**: Shows `..`, then sorted dirs with `/` prefix, then sorted MP3 files as `Artist - Album - Title`
 - **MP3 with empty tags**: Shows raw filename instead of `-  -`
-- **Status bar**: Shows raw filename when MP3 is selected, blank for directories
-- **Modal**: Vertically centered box showing current tags and FixEncoding-applied tags
+- **Status bar**: Shows raw filename when MP3 is selected, selection count in bulk mode, blank for directories
+- **Modal**: Vertically centered box showing current tags and FixEncoding-applied tags; bulk modal shows sorted `filename: Artist - Album - Title` for all selected files
 
 ## Encoding Fix
 

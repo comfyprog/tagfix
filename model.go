@@ -9,11 +9,19 @@ type entry struct {
 	info  *tags.Info
 }
 
+type bulkEntry struct {
+	filename string
+	filePath string
+	fixed    *tags.Info
+}
+
 type modalState struct {
+	bulkMode    bool
 	filePath    string
 	filename    string
 	currentTags *tags.Info
 	fixedTags   *tags.Info
+	bulkEntries []bulkEntry
 	err         string
 }
 
@@ -23,17 +31,19 @@ type loadDirMsg struct {
 }
 
 type saveResultMsg struct {
-	err error
+	err      error
+	bulkMode bool
 }
 
 type model struct {
-	cwd     string
-	entries []entry
-	cursor  int
-	offset  int
-	width   int
-	height  int
-	modal   *modalState
-	err     error
-	loading bool
+	cwd      string
+	entries  []entry
+	cursor   int
+	offset   int
+	width    int
+	height   int
+	modal    *modalState
+	err      error
+	loading  bool
+	selected map[int]struct{}
 }

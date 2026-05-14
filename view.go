@@ -10,6 +10,7 @@ import (
 var (
 	titleStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("0")).Background(lipgloss.Color("7"))
 	cursorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("15")).Background(lipgloss.Color("4"))
+	selStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("11")).Background(lipgloss.Color("4"))
 	dirStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	mp3Style    = lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
 	fileStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
@@ -42,7 +43,12 @@ func (m model) View() string {
 }
 
 func (m model) modalView() string {
-	modalContent := m.renderModal()
+	var modalContent string
+	if m.modal.bulkMode {
+		modalContent = m.renderBulkModal()
+	} else {
+		modalContent = m.renderModalBody()
+	}
 	modalLines := strings.Count(modalContent, "\n") + 1
 
 	topPad := (m.height - modalLines) / 2
@@ -94,8 +100,11 @@ func (m model) renderContent(b *strings.Builder) {
 		e := m.entries[i]
 		line := m.formatEntry(e, i)
 
+		_, selected := m.selected[i]
 		if i == m.cursor {
 			line = cursorStyle.Render(line)
+		} else if selected {
+			line = selStyle.Render(line)
 		}
 		b.WriteString(line)
 		if i < end-1 || end-m.offset == contentHeight {
@@ -112,7 +121,15 @@ func (m model) renderContent(b *strings.Builder) {
 
 func (m model) renderStatus(b *strings.Builder) {
 	line := ""
-	if m.cursor < len(m.entries) {
+	if len(m.selected) > 0 {
+		line = fmt.Sprintf(" %d selected", len(m.selected))
+		if m.cursor < len(m.entries) {
+			e := m.entries[m.cursor]
+			if e.isMp3 {
+				line = fmt.Sprintf(" %d selected | %s", len(m.selected), e.name)
+			}
+		}
+	} else if m.cursor < len(m.entries) {
 		e := m.entries[m.cursor]
 		if e.isMp3 {
 			line = fmt.Sprintf(" %s ", e.name)
@@ -128,25 +145,34 @@ func (m model) formatEntry(e entry, idx int) string {
 		marker = "> "
 	}
 
+	var checkbox string
+	if e.isMp3 {
+		if _, ok := m.selected[idx]; ok {
+			checkbox = "[x] "
+		} else {
+			checkbox = "[ ] "
+		}
+	}
+
 	if e.isDir {
 		if e.name == ".." {
-			return fmt.Sprintf("%s%s", marker, dimStyle.Render(".."))
+			return fmt.Sprintf("%s%s%s", marker, checkbox, dimStyle.Render(".."))
 		}
-		return fmt.Sprintf("%s%s", marker, dirStyle.Render("/"+e.name))
+		return fmt.Sprintf("%s%s%s", marker, checkbox, dirStyle.Render("/"+e.name))
 	}
 
 	if e.isMp3 && e.info != nil {
 		if e.info.Artist == "" && e.info.Album == "" && e.info.Title == "" {
-			return fmt.Sprintf("%s%s", marker, mp3Style.Render(e.name))
+			return fmt.Sprintf("%s%s%s", marker, checkbox, mp3Style.Render(e.name))
 		}
 		display := fmt.Sprintf("%s - %s - %s", e.info.Artist, e.info.Album, e.info.Title)
-		return fmt.Sprintf("%s%s", marker, mp3Style.Render(display))
+		return fmt.Sprintf("%s%s%s", marker, checkbox, mp3Style.Render(display))
 	}
 
-	return fmt.Sprintf("%s%s", marker, fileStyle.Render(e.name))
+	return fmt.Sprintf("%s%s%s", marker, checkbox, fileStyle.Render(e.name))
 }
 
-func (m model) renderModal() string {
+func (m model) renderModalBody() string {
 	ms := m.modal
 	if ms == nil {
 		return ""
@@ -172,6 +198,43 @@ func (m model) renderModal() string {
 	writeTagLine(&content, "Artist", ms.fixedTags.Artist)
 	writeTagLine(&content, "Album ", ms.fixedTags.Album)
 	writeTagLine(&content, "Title ", ms.fixedTags.Title)
+
+	content.WriteString("\n")
+	content.WriteString(dimStyle.Render("  [Enter] Apply  [Esc] Cancel"))
+
+	boxStyle := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color("4")).
+		Padding(1, 2).
+		Width(m.width - 8)
+
+	return boxStyle.Render(content.String())
+}
+
+func (m model) renderBulkModal() string {
+	var content strings.Builder
+
+	content.WriteString(labelStyle.Render(fmt.Sprintf("Bulk Fix (%d files)", len(m.modal.bulkEntries))))
+	content.WriteString("\n\n")
+
+	for _, be := range m.modal.bulkEntries {
+		fullPath := be.filePath
+		if strings.HasPrefix(fullPath, m.cwd+"/") {
+			fullPath = fullPath[len(m.cwd)+1:]
+		}
+
+		var fixedStr string
+		if be.fixed != nil {
+			fixedStr = fmt.Sprintf("%s - %s - %s", be.fixed.Artist, be.fixed.Album, be.fixed.Title)
+		} else {
+			fixedStr = dimStyle.Render("(no tags)")
+		}
+
+		line := fmt.Sprintf("  %s: %s", mp3Style.Render(fullPath), valueStyle.Render(fixedStr))
+		line = truncate(line, m.width-12)
+		content.WriteString(line)
+		content.WriteString("\n")
+	}
 
 	content.WriteString("\n")
 	content.WriteString(dimStyle.Render("  [Enter] Apply  [Esc] Cancel"))

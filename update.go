@@ -94,6 +94,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case loadDirMsg:
 		m.loading = false
+		m.selected = nil
 		if msg.err != nil {
 			m.err = msg.err
 			return m, nil
@@ -109,6 +110,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case saveResultMsg:
 		m.modal = nil
+		m.selected = nil
 		if msg.err != nil {
 			m.err = msg.err
 		}
@@ -130,6 +132,8 @@ func (m model) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.cursor++
 			m.clampOffset()
 		}
+	case " ":
+		return m.toggleSelection()
 	case "enter":
 		return m.activateEntry()
 	case "q", "ctrl+c":
@@ -138,9 +142,35 @@ func (m model) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m model) toggleSelection() (tea.Model, tea.Cmd) {
+	if m.cursor >= len(m.entries) {
+		return m, nil
+	}
+	e := m.entries[m.cursor]
+	if !e.isMp3 {
+		return m, nil
+	}
+	if m.selected == nil {
+		m.selected = make(map[int]struct{})
+	}
+	if _, ok := m.selected[m.cursor]; ok {
+		delete(m.selected, m.cursor)
+	} else {
+		m.selected[m.cursor] = struct{}{}
+	}
+	if m.cursor < len(m.entries)-1 {
+		m.cursor++
+		m.clampOffset()
+	}
+	return m, nil
+}
+
 func (m model) handleModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "enter":
+		if m.modal.bulkMode {
+			return m, saveAllTags(m.modal.bulkEntries)
+		}
 		if m.modal.fixedTags != nil {
 			return m, saveTags(m.modal.filePath, m.modal.fixedTags)
 		}
@@ -159,6 +189,17 @@ func saveTags(filePath string, info *tags.Info) tea.Cmd {
 	return func() tea.Msg {
 		err := tags.Write(filePath, info)
 		return saveResultMsg{err: err}
+	}
+}
+
+func saveAllTags(entries []bulkEntry) tea.Cmd {
+	return func() tea.Msg {
+		for _, e := range entries {
+			if err := tags.Write(e.filePath, e.fixed); err != nil {
+				return saveResultMsg{err: err}
+			}
+		}
+		return saveResultMsg{bulkMode: true}
 	}
 }
 
@@ -195,6 +236,10 @@ func (m model) activateEntry() (tea.Model, tea.Cmd) {
 		return m, loadDir(m.cwd)
 	}
 
+	if len(m.selected) > 0 {
+		return m.openBulkModal()
+	}
+
 	if e.isMp3 && e.info != nil {
 		m.modal = &modalState{
 			filePath:    fullPath,
@@ -208,5 +253,40 @@ func (m model) activateEntry() (tea.Model, tea.Cmd) {
 		}
 	}
 
+	return m, nil
+}
+
+func (m model) openBulkModal() (tea.Model, tea.Cmd) {
+	entries := make([]bulkEntry, 0, len(m.selected))
+	for idx := range m.selected {
+		if idx < 0 || idx >= len(m.entries) {
+			continue
+		}
+		e := m.entries[idx]
+		if !e.isMp3 {
+			continue
+		}
+		info := e.info
+		var fixed *tags.Info
+		if info != nil {
+			fixed = &tags.Info{
+				Artist: encoding.FixEncoding(info.Artist),
+				Album:  encoding.FixEncoding(info.Album),
+				Title:  encoding.FixEncoding(info.Title),
+			}
+		}
+		entries = append(entries, bulkEntry{
+			filename: e.name,
+			filePath: filepath.Join(m.cwd, e.name),
+			fixed:    fixed,
+		})
+	}
+	slices.SortFunc(entries, func(a, b bulkEntry) int {
+		return strings.Compare(a.filename, b.filename)
+	})
+	m.modal = &modalState{
+		bulkMode:    true,
+		bulkEntries: entries,
+	}
 	return m, nil
 }
