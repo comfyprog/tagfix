@@ -25,6 +25,10 @@ func (m model) View() string {
 		return ""
 	}
 
+	if m.modal != nil {
+		return m.modalView()
+	}
+
 	var b strings.Builder
 
 	m.renderTitle(&b)
@@ -34,8 +38,25 @@ func (m model) View() string {
 	m.renderContent(&b)
 	m.renderStatus(&b)
 
-	if m.modal != nil {
-		return overlay(b.String(), m.renderModal(), m.width, m.height)
+	return b.String()
+}
+
+func (m model) modalView() string {
+	modalContent := m.renderModal()
+	modalLines := strings.Count(modalContent, "\n") + 1
+
+	topPad := (m.height - modalLines) / 2
+	if topPad < 0 {
+		topPad = 0
+	}
+
+	var b strings.Builder
+	b.WriteString(strings.Repeat("\n", topPad))
+	b.WriteString(modalContent)
+
+	fillLines := m.height - topPad - modalLines
+	if fillLines > 0 {
+		b.WriteString(strings.Repeat("\n", fillLines))
 	}
 
 	return b.String()
@@ -172,47 +193,6 @@ func writeTagLine(b *strings.Builder, label, value string) {
 	b.WriteString(fmt.Sprintf("  %s: %s\n", labelStyle.Render(label), val))
 }
 
-func overlay(base, overlay string, width, height int) string {
-	baseLines := strings.Split(base, "\n")
-	overlayLines := strings.Split(overlay, "\n")
-
-	overlayWidth := 0
-	for _, l := range overlayLines {
-		w := stringWidth(l)
-		if w > overlayWidth {
-			overlayWidth = w
-		}
-	}
-	overlayHeight := len(overlayLines)
-
-	x := (width - overlayWidth) / 2
-	if x < 0 {
-		x = 0
-	}
-	y := (height - overlayHeight) / 2
-	if y < 0 {
-		y = 0
-	}
-
-	result := make([]string, len(baseLines))
-	copy(result, baseLines)
-
-	for i := 0; i < overlayHeight && y+i < len(result); i++ {
-		line := result[y+i]
-		if x < len(line) {
-			before := line[:x]
-			ovLine := overlayLines[i]
-			after := ""
-			if x+len(ovLine) < len(line) {
-				after = line[x+len(ovLine):]
-			}
-			result[y+i] = before + ovLine + after
-		}
-	}
-
-	return strings.Join(result, "\n")
-}
-
 func truncate(s string, max int) string {
 	if len(s) <= max {
 		return s
@@ -221,16 +201,4 @@ func truncate(s string, max int) string {
 		return s[:max]
 	}
 	return s[:max-3] + "..."
-}
-
-func stringWidth(s string) int {
-	count := 0
-	for _, r := range s {
-		if r > 0x7F {
-			count += 2
-		} else {
-			count++
-		}
-	}
-	return count
 }

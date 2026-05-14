@@ -3,9 +3,9 @@ module github.com/comfyprog/tagfix
 go 1.26.2
 
 require (
-	github.com/bogem/id3v2 v1.2.0
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	golang.org/x/text v0.37.0
 )
 

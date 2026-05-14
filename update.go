@@ -99,7 +99,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.entries = msg.entries
-		m.err = nil
 		if m.cursor >= len(m.entries) {
 			m.cursor = 0
 		}
