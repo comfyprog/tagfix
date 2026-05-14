@@ -32,6 +32,7 @@ func (m model) View() string {
 		m.renderError(&b)
 	}
 	m.renderContent(&b)
+	m.renderStatus(&b)
 
 	if m.modal != nil {
 		return overlay(b.String(), m.renderModal(), m.width, m.height)
@@ -88,6 +89,18 @@ func (m model) renderContent(b *strings.Builder) {
 	}
 }
 
+func (m model) renderStatus(b *strings.Builder) {
+	line := ""
+	if m.cursor < len(m.entries) {
+		e := m.entries[m.cursor]
+		if e.isMp3 {
+			line = fmt.Sprintf(" %s ", e.name)
+		}
+	}
+	line = truncate(line, m.width)
+	b.WriteString(statusStyle.Render(line))
+}
+
 func (m model) formatEntry(e entry, idx int) string {
 	marker := "  "
 	if idx == m.cursor {
@@ -102,10 +115,10 @@ func (m model) formatEntry(e entry, idx int) string {
 	}
 
 	if e.isMp3 && e.info != nil {
-		display := fmt.Sprintf("%s - %s - %s", e.info.Artist, e.info.Album, e.info.Title)
-		if strings.TrimSpace(display) == "--" {
-			display = e.name
+		if e.info.Artist == "" && e.info.Album == "" && e.info.Title == "" {
+			return fmt.Sprintf("%s%s", marker, mp3Style.Render(e.name))
 		}
+		display := fmt.Sprintf("%s - %s - %s", e.info.Artist, e.info.Album, e.info.Title)
 		return fmt.Sprintf("%s%s", marker, mp3Style.Render(display))
 	}
 
