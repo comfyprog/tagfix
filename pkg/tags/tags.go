@@ -98,7 +98,7 @@ func buildID3v2Tag(info *Info) []byte {
 			continue
 		}
 		framesBuf.WriteString(f[0])
-		writeSynchSafe(&framesBuf, len(f[1])+3)
+		writeSynchSafe(&framesBuf, len(f[1])+2)
 		framesBuf.WriteByte(0)
 		framesBuf.WriteByte(0)
 		framesBuf.WriteByte(0x03)
@@ -110,7 +110,7 @@ func buildID3v2Tag(info *Info) []byte {
 
 	header := make([]byte, 10)
 	copy(header[:3], "ID3")
-	header[3] = 2
+	header[3] = 4
 	header[4] = 0
 	header[5] = 0
 	header[6] = byte((len(frameData) >> 21) & 0x7F)
