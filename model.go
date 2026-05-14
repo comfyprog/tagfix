@@ -1,0 +1,39 @@
+package main
+
+import "github.com/comfyprog/tagfix/pkg/tags"
+
+type entry struct {
+	name  string
+	isDir bool
+	isMp3 bool
+	info  *tags.Info
+}
+
+type modalState struct {
+	filePath    string
+	filename    string
+	currentTags *tags.Info
+	fixedTags   *tags.Info
+	err         string
+}
+
+type loadDirMsg struct {
+	entries []entry
+	err     error
+}
+
+type saveResultMsg struct {
+	err error
+}
+
+type model struct {
+	cwd     string
+	entries []entry
+	cursor  int
+	offset  int
+	width   int
+	height  int
+	modal   *modalState
+	err     error
+	loading bool
+}
