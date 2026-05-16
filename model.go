@@ -51,4 +51,5 @@ type model struct {
 	err      error
 	loading  bool
 	selected map[int]struct{}
+	prevDir  string
 }

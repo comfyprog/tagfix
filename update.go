@@ -100,12 +100,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.entries = msg.entries
+		if m.prevDir != "" {
+			for i, e := range m.entries {
+				if e.name == m.prevDir {
+					m.cursor = i
+					break
+				}
+			}
+			m.prevDir = ""
+		}
 		if m.cursor >= len(m.entries) {
 			m.cursor = 0
 		}
 		if m.offset >= len(m.entries) {
 			m.offset = 0
 		}
+		m.clampOffset()
 		return m, nil
 
 	case saveResultMsg:
@@ -132,6 +142,32 @@ func (m model) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.cursor++
 			m.clampOffset()
 		}
+	case "home":
+		m.cursor = 0
+		m.clampOffset()
+	case "end":
+		m.cursor = len(m.entries) - 1
+		m.clampOffset()
+	case "pgup":
+		pageSize := m.height - 2
+		if pageSize < 1 {
+			pageSize = 1
+		}
+		m.cursor -= pageSize
+		if m.cursor < 0 {
+			m.cursor = 0
+		}
+		m.clampOffset()
+	case "pgdown":
+		pageSize := m.height - 2
+		if pageSize < 1 {
+			pageSize = 1
+		}
+		m.cursor += pageSize
+		if m.cursor >= len(m.entries) {
+			m.cursor = len(m.entries) - 1
+		}
+		m.clampOffset()
 	case " ":
 		return m.toggleSelection()
 	case "enter":
@@ -276,8 +312,8 @@ func (m model) activateEntry() (tea.Model, tea.Cmd) {
 
 	if e.isDir {
 		if e.name == ".." {
-			parent := filepath.Dir(m.cwd)
-			m.cwd = parent
+			m.prevDir = filepath.Base(m.cwd)
+			m.cwd = filepath.Dir(m.cwd)
 		} else {
 			m.cwd = fullPath
 		}
