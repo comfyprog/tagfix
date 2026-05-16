@@ -14,7 +14,7 @@ make clean   # rm -rf bin/
 
 ```
 main.go              # Entry point, Bubble Tea program init
-model.go             # State: cwd, entries, cursor, offset, modal, selected, error
+model.go             # State: cwd, entries, cursor, offset, modal, selected, error, prevDir
 view.go              # lipgloss rendering: title bar, file list, status bar, modal dialog
 update.go            # MVU update: keyboard nav, dir loading, tag writing, error handling
 pkg/encoding/        # FixEncoding: UTF-8 mojibake → Latin-1 bytes → Windows-1251 decode
@@ -33,13 +33,13 @@ pkg/tags/            # MP3 tag read/write
 
 ## Architecture (MVU)
 
-- **Model** (`model.go`): Cursor position, file entries, modal state, errors
+- **Model** (`model.go`): Cursor position, file entries, modal state, errors, previous directory name for parent-nav positioning
 - **Update** (`update.go`): Key events dispatched via `tea.KeyMsg`; async dir loading and tag saving via `tea.Cmd`
 - **View** (`view.go`): Three blocks (title, scrollable content, status bar) plus optional centered modal overlay
 
 ## Key Behaviors
 
-- **Keyboard-only**: `↑↓/jk` navigate, `Space` toggle MP3 selection, `Enter` on dir to cd, `Enter` on MP3 (no selection) to open fix modal, `Enter` on MP3 (with selections) to open bulk fix modal, `Enter` in modal to save, `Esc` to cancel, `q/Ctrl+C` to quit
+- **Keyboard-only**: `↑↓/jk` navigate, `Home`/`End` jump to list extremities, `PgUp`/`PgDn` scroll by page, `Space` toggle MP3 selection, `Enter` on dir to cd, `Enter` on MP3 (no selection) to open fix modal, `Enter` on MP3 (with selections) to open bulk fix modal, `Enter` in modal to save, `Esc` to cancel, `q/Ctrl+C` to quit
 - **Mouse ignored**: `tea.MouseMsg` returns no-op
 - **Directory listing**: Shows `..`, then sorted dirs with `/` prefix, then sorted MP3 files as `Artist - Album - Title`
 - **MP3 with empty tags**: Shows raw filename instead of `-  -`
