@@ -13,6 +13,7 @@ type bulkEntry struct {
 	filename string
 	filePath string
 	fixed    *tags.Info
+	original *tags.Info
 }
 
 type modalState struct {
@@ -23,6 +24,10 @@ type modalState struct {
 	fixedTags   *tags.Info
 	bulkEntries []bulkEntry
 	err         string
+	fixArtist   bool
+	fixAlbum    bool
+	fixTitle    bool
+	fixFocus    int
 }
 
 type loadDirMsg struct {

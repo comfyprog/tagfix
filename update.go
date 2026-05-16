@@ -167,12 +167,40 @@ func (m model) toggleSelection() (tea.Model, tea.Cmd) {
 
 func (m model) handleModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
+	case "tab":
+		if m.modal.fixFocus < 2 {
+			m.modal.fixFocus++
+		} else {
+			m.modal.fixFocus = 0
+		}
+		return m, nil
+	case "shift+tab":
+		if m.modal.fixFocus > 0 {
+			m.modal.fixFocus--
+		} else {
+			m.modal.fixFocus = 2
+		}
+		return m, nil
+	case " ":
+		switch m.modal.fixFocus {
+		case 0:
+			m.modal.fixArtist = !m.modal.fixArtist
+		case 1:
+			m.modal.fixAlbum = !m.modal.fixAlbum
+		case 2:
+			m.modal.fixTitle = !m.modal.fixTitle
+		}
+		return m, nil
 	case "enter":
 		if m.modal.bulkMode {
+			for i := range m.modal.bulkEntries {
+				m.modal.bulkEntries[i].fixed = filterTags(m.modal.bulkEntries[i].fixed, m.modal.bulkEntries[i].original, m.modal.fixArtist, m.modal.fixAlbum, m.modal.fixTitle)
+			}
 			return m, saveAllTags(m.modal.bulkEntries)
 		}
 		if m.modal.fixedTags != nil {
-			return m, saveTags(m.modal.filePath, m.modal.fixedTags)
+			fixed := filterTags(m.modal.fixedTags, m.modal.currentTags, m.modal.fixArtist, m.modal.fixAlbum, m.modal.fixTitle)
+			return m, saveTags(m.modal.filePath, fixed)
 		}
 		m.modal = nil
 		return m, nil
@@ -216,6 +244,29 @@ func (m *model) clampOffset() {
 	}
 }
 
+func filterTags(fixed, original *tags.Info, fixArtist, fixAlbum, fixTitle bool) *tags.Info {
+	if fixed == nil {
+		return nil
+	}
+	result := &tags.Info{}
+	if fixArtist {
+		result.Artist = fixed.Artist
+	} else if original != nil {
+		result.Artist = original.Artist
+	}
+	if fixAlbum {
+		result.Album = fixed.Album
+	} else if original != nil {
+		result.Album = original.Album
+	}
+	if fixTitle {
+		result.Title = fixed.Title
+	} else if original != nil {
+		result.Title = original.Title
+	}
+	return result
+}
+
 func (m model) activateEntry() (tea.Model, tea.Cmd) {
 	if m.cursor >= len(m.entries) {
 		return m, nil
@@ -250,6 +301,10 @@ func (m model) activateEntry() (tea.Model, tea.Cmd) {
 				Album:  encoding.FixEncoding(e.info.Album),
 				Title:  encoding.FixEncoding(e.info.Title),
 			},
+			fixArtist: true,
+			fixAlbum:  true,
+			fixTitle:  true,
+			fixFocus:  -1,
 		}
 	}
 
@@ -279,6 +334,7 @@ func (m model) openBulkModal() (tea.Model, tea.Cmd) {
 			filename: e.name,
 			filePath: filepath.Join(m.cwd, e.name),
 			fixed:    fixed,
+			original: info,
 		})
 	}
 	slices.SortFunc(entries, func(a, b bulkEntry) int {
@@ -287,6 +343,10 @@ func (m model) openBulkModal() (tea.Model, tea.Cmd) {
 	m.modal = &modalState{
 		bulkMode:    true,
 		bulkEntries: entries,
+		fixArtist:   true,
+		fixAlbum:    true,
+		fixTitle:    true,
+		fixFocus:    -1,
 	}
 	return m, nil
 }

@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/comfyprog/tagfix/pkg/tags"
 )
 
 var (
@@ -184,6 +186,12 @@ func (m model) renderModalBody() string {
 	content.WriteString(valueStyle.Render(ms.filename))
 	content.WriteString("\n\n")
 
+	content.WriteString(labelStyle.Render("Fix:"))
+	content.WriteString("\n")
+	content.WriteString("  ")
+	m.renderFixCheckboxes(&content)
+	content.WriteString("\n")
+
 	content.WriteString(dimStyle.Render("Current Tags:"))
 	content.WriteString("\n")
 
@@ -195,9 +203,9 @@ func (m model) renderModalBody() string {
 	content.WriteString(labelStyle.Render("Fixed Tags:"))
 	content.WriteString("\n")
 
-	writeTagLine(&content, "Artist", ms.fixedTags.Artist)
-	writeTagLine(&content, "Album ", ms.fixedTags.Album)
-	writeTagLine(&content, "Title ", ms.fixedTags.Title)
+	writeFixedTagLine(&content, "Artist", ms.fixedTags.Artist, ms.currentTags.Artist, ms.fixArtist)
+	writeFixedTagLine(&content, "Album ", ms.fixedTags.Album, ms.currentTags.Album, ms.fixAlbum)
+	writeFixedTagLine(&content, "Title ", ms.fixedTags.Title, ms.currentTags.Title, ms.fixTitle)
 
 	content.WriteString("\n")
 	content.WriteString(dimStyle.Render("  [Enter] Apply  [Esc] Cancel"))
@@ -217,6 +225,12 @@ func (m model) renderBulkModal() string {
 	content.WriteString(labelStyle.Render(fmt.Sprintf("Bulk Fix (%d files)", len(m.modal.bulkEntries))))
 	content.WriteString("\n\n")
 
+	content.WriteString(labelStyle.Render("Fix:"))
+	content.WriteString("\n")
+	content.WriteString("  ")
+	m.renderFixCheckboxes(&content)
+	content.WriteString("\n")
+
 	for _, be := range m.modal.bulkEntries {
 		fullPath := be.filePath
 		if strings.HasPrefix(fullPath, m.cwd+"/") {
@@ -225,7 +239,7 @@ func (m model) renderBulkModal() string {
 
 		var fixedStr string
 		if be.fixed != nil {
-			fixedStr = fmt.Sprintf("%s - %s - %s", be.fixed.Artist, be.fixed.Album, be.fixed.Title)
+			fixedStr = formatFixedTags(be.fixed, be.original, m.modal.fixArtist, m.modal.fixAlbum, m.modal.fixTitle)
 		} else {
 			fixedStr = dimStyle.Render("(no tags)")
 		}
@@ -246,6 +260,69 @@ func (m model) renderBulkModal() string {
 		Width(m.width - 8)
 
 	return boxStyle.Render(content.String())
+}
+
+func (m model) renderFixCheckboxes(b *strings.Builder) {
+	ms := m.modal
+	checks := []struct {
+		label string
+		on    bool
+	}{
+		{"Artist", ms.fixArtist},
+		{"Album", ms.fixAlbum},
+		{"Title", ms.fixTitle},
+	}
+	for i, c := range checks {
+		box := "[ ]"
+		if c.on {
+			box = "[x]"
+		}
+		item := fmt.Sprintf("%s %s", box, c.label)
+		if i == ms.fixFocus {
+			item = cursorStyle.Render(item)
+		} else {
+			item = dimStyle.Render(item)
+		}
+		b.WriteString(item)
+		if i < len(checks)-1 {
+			b.WriteString("  ")
+		}
+	}
+	b.WriteString("\n")
+}
+
+func writeFixedTagLine(b *strings.Builder, label, fixedVal, originalVal string, on bool) {
+	if on {
+		writeTagLine(b, label, fixedVal)
+	} else {
+		writeTagLine(b, label, originalVal)
+	}
+}
+
+func formatFixedTags(fixed, original *tags.Info, fixArtist, fixAlbum, fixTitle bool) string {
+	var parts []string
+	if fixArtist {
+		parts = append(parts, fixed.Artist)
+	} else if original != nil {
+		parts = append(parts, original.Artist)
+	} else {
+		parts = append(parts, "")
+	}
+	if fixAlbum {
+		parts = append(parts, fixed.Album)
+	} else if original != nil {
+		parts = append(parts, original.Album)
+	} else {
+		parts = append(parts, "")
+	}
+	if fixTitle {
+		parts = append(parts, fixed.Title)
+	} else if original != nil {
+		parts = append(parts, original.Title)
+	} else {
+		parts = append(parts, "")
+	}
+	return strings.Join(parts, " - ")
 }
 
 func writeTagLine(b *strings.Builder, label, value string) {
