@@ -8,14 +8,17 @@ import (
 )
 
 func main() {
-	cwd, err := os.Getwd()
+	startDir, err := os.Getwd()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error getting cwd: %v\n", err)
 		os.Exit(1)
 	}
+	if len(os.Args) > 1 {
+		startDir = os.Args[1]
+	}
 
 	m := model{
-		cwd: cwd,
+		cwd: startDir,
 	}
 
 	p := tea.NewProgram(m, tea.WithAltScreen())

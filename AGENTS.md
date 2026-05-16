@@ -13,7 +13,7 @@ make clean   # rm -rf bin/
 ## Project Structure
 
 ```
-main.go              # Entry point, Bubble Tea program init
+main.go              # Entry point, CLI arg parsing, Bubble Tea program init
 model.go             # State: cwd, entries, cursor, offset, modal, selected, error, prevDir
 view.go              # lipgloss rendering: title bar, file list, status bar, modal dialog
 update.go            # MVU update: keyboard nav, dir loading, tag writing, error handling
