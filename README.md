@@ -4,13 +4,14 @@ Keyboard-only TUI utility for browsing directories and repairing corrupted ID3 t
 
 Fixes tags where Cyrillic text was double-encoded (UTF-8 → Latin-1 → Windows-1251 mismatch), restoring readable artist, album, and title metadata.
 
+Vibecoded from start to finish.
+
 ## Features
 
 - **Directory browser** — navigate your music library with familiar keyboard controls
 - **Individual fix** — preview and apply encoding repair to a single MP3
 - **Bulk fix** — select multiple files and fix them all at once
 - **Selective fix** — choose which tags to repair (artist, album, title) independently
-- **Parent nav memory** — pressing `..` places the cursor on the directory you came from
 - **Raw ID3v2.3 writing** — preserves non-tag frames and rewrites only TPE1/TALB/TIT2
 
 ## Installation
@@ -92,4 +93,4 @@ make clean   # rm -rf bin/
 
 ## License
 
-MIT
+Unlicense
